@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Prepare the exact Kaggle kernel slug confirmed by the Kaggle push URL."""
-import argparse, json, re
+"""Prepare and normalize the Kaggle notebook for the confirmed kernel slug."""
+import argparse
+import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +25,16 @@ if not args.prompt.strip():
     raise SystemExit("Prompt must not be empty.")
 
 notebook = json.loads(NOTEBOOK.read_text(encoding="utf-8"))
+# Repair legacy notebook sources that stored the two characters "\\n"
+# instead of actual line breaks. Kaggle then treated the whole cell as one shell line.
+for cell in notebook.get("cells", []):
+    source = cell.get("source", [])
+    if isinstance(source, list):
+        source = "".join(source)
+    if isinstance(source, str):
+        source = source.replace("\\n", "\n")
+        cell["source"] = source.splitlines(keepends=True)
+
 width, height = (832, 480) if args.aspect_ratio == "16:9" else (480, 832)
 found = False
 for cell in notebook.get("cells", []):
@@ -30,7 +42,12 @@ for cell in notebook.get("cells", []):
         continue
     source = "".join(cell.get("source", []))
     if "# PROMPT_CONFIG" in source:
-        source = re.sub(r'PROMPT = .*', "PROMPT = " + json.dumps(args.prompt, ensure_ascii=False), source, count=1)
+        source = re.sub(
+            r"PROMPT = .*",
+            "PROMPT = " + json.dumps(args.prompt, ensure_ascii=False),
+            source,
+            count=1,
+        )
         source = re.sub(r"WIDTH = \d+", f"WIDTH = {width}", source, count=1)
         source = re.sub(r"HEIGHT = \d+", f"HEIGHT = {height}", source, count=1)
         cell["source"] = source.splitlines(keepends=True)
@@ -52,7 +69,12 @@ metadata = {
     "dataset_sources": [],
     "competition_sources": [],
     "kernel_sources": [],
-    "model_sources": []
+    "model_sources": [],
 }
 METADATA.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-print(f"Prepared Kaggle kernel {username}/{KERNEL_SLUG}; aspect={args.aspect_ratio}; prompt_chars={len(args.prompt)}")
+
+# Fail before upload if any source line still contains an encoded newline sequence.
+for index, cell in enumerate(notebook.get("cells", [])):
+    if isinstance(cell.get("source"), list) and any("\\n" in line for line in cell["source"]):
+        raise SystemExit(f"Notebook cell {index} still contains escaped newline text.")
+print(f"Prepared normalized Kaggle kernel {username}/{KERNEL_SLUG}; aspect={args.aspect_ratio}; prompt_chars={len(args.prompt)}")
