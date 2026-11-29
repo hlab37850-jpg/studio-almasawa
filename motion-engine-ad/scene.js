@@ -25,7 +25,7 @@ function reveal(t,start,d=.55){return ease.outBack(clamp((t-start)/d));}
 function render(t){
  background(t);
  // Hook: fast kinetic headline
- if(t<3.6){
+ if(t<3.1){
   const p=reveal(t,0,.65);ctx.save();ctx.globalAlpha=clamp(t/.18);ctx.translate(0,(1-p)*95);
   text("هاتفك…",360,350,64,muted,700);
   text("أقوى مما تتخيّل",360,455,65,white,900);
@@ -37,7 +37,7 @@ function render(t){
   ctx.restore();
  }
  // AI tools scene
- if(t>=3.1&&t<7.1){
+ if(t>=3.1&&t<6.6){
   const p=reveal(t,3.1,.45);ctx.save();ctx.globalAlpha=p;ctx.translate(0,(1-p)*65);
   text("ذكاء اصطناعي",360,235,49,white,900);text("أدوات تختصر وقتك وتوسّع أفكارك",360,305,25,muted,500);
   const labels=["اكتشف أدوات جديدة","أنجز بذكاء أكبر","حوّل الفكرة إلى نتيجة"];
@@ -45,7 +45,7 @@ function render(t){
   ctx.restore();
  }
  // coding scene
- if(t>=6.6&&t<10.7){
+ if(t>=6.6&&t<10.2){
   const p=reveal(t,6.6,.45);ctx.save();ctx.globalAlpha=p;ctx.translate(0,(1-p)*55);
   text("تعلّم البرمجة",360,245,52,white,900);text("خطوة صغيرة… ومهارة تفتح أبوابًا",360,320,24,muted,500);
   panel(90,430,540,390,"rgba(8,15,34,.82)","rgba(105,143,230,.42)");
@@ -54,7 +54,7 @@ function render(t){
   text("ابدأ من هاتفك",360,940,31,"#d9e4ff",700);ctx.restore();
  }
  // app creation
- if(t>=10.2&&t<14.7){
+ if(t>=10.2&&t<14.2){
   const p=reveal(t,10.2,.5);ctx.save();ctx.globalAlpha=p;ctx.translate(0,(1-p)*55);
   text("حوّل أفكارك إلى تطبيقات",360,235,43,white,900);text("من التصوّر إلى مشروع يعمل",360,305,25,muted,500);
   ctx.save();ctx.translate(360,700);ctx.rotate(Math.sin(t*1.5)*.025);
