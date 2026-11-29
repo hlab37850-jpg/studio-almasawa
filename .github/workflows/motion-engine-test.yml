@@ -1,21 +1,16 @@
-name: Motion Engine — Almasawi Tech Social Reel
-
+name: Motion Engine — Almasawi Tech 60s Story Reel
 on:
   push:
-    branches:
-      - experiment/motion-engine-github
+    branches: [experiment/motion-engine-github]
     paths:
       - .github/workflows/motion-engine-test.yml
       - motion-engine-ad/**
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: almasawi-tech-social-reel
   cancel-in-progress: false
-
 jobs:
   render-social-reel:
     runs-on: ubuntu-latest
@@ -23,21 +18,18 @@ jobs:
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
-
       - name: Checkout Motion Engine
         uses: actions/checkout@v4
         with:
           repository: oguzhankayan/motion-engine
           ref: main
           path: motion-engine
-
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: motion-engine/package-lock.json
-
       - name: Install FFmpeg and Arabic fonts
         run: |
           sudo apt-get update
@@ -46,83 +38,71 @@ jobs:
           ffmpeg -version | head -n 1
           ffprobe -version | head -n 1
           fc-match "Noto Sans Arabic" | head -n 1
-
       - name: Install free Arabic TTS
         run: python -m pip install --disable-pip-version-check edge-tts
-
       - name: Install Motion Engine
         working-directory: motion-engine
         run: npm ci
-
       - name: Install Chromium
         working-directory: motion-engine
         run: npx playwright-core install --with-deps chromium
-
       - name: Run engine tests
         working-directory: motion-engine
         run: |
           npm test
           npm run check
           node bin/motion-engine.mjs doctor
-
       - name: Create portrait project
         working-directory: motion-engine
-        run: node bin/motion-engine.mjs demo --preset product --format portrait --out output/masawi-tech-social --no-render
-
-      - name: Generate Arabic narration
+        run: node bin/motion-engine.mjs demo --preset product --format portrait --out output/masawi-tech-60s --no-render
+      - name: Generate matching Arabic narration
         run: |
-          edge-tts --voice ar-SA-HamedNeural --rate=+4% --text "$(cat motion-engine-ad/voice.txt)" --write-media motion-engine/output/masawi-tech-social/voiceover.mp3
-          test -s motion-engine/output/masawi-tech-social/voiceover.mp3
+          edge-tts --voice ar-SA-HamedNeural --rate=-2% --text "$(cat motion-engine-ad/voice.txt)" --write-media motion-engine/output/masawi-tech-60s/voiceover.mp3
+          test -s motion-engine/output/masawi-tech-60s/voiceover.mp3
           echo "Narration duration:"
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 motion-engine/output/masawi-tech-social/voiceover.mp3
-
-      - name: Apply social reel design
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 motion-engine/output/masawi-tech-60s/voiceover.mp3
+      - name: Apply new 60-second story design
         run: |
-          cp motion-engine-ad/index.html motion-engine/output/masawi-tech-social/index.html
-          cp motion-engine-ad/scene.js motion-engine/output/masawi-tech-social/scene.js
-          cp -a motion-engine/assets/sounds motion-engine/output/masawi-tech-social/assets/
-          test -s motion-engine/output/masawi-tech-social/engine/runtime.js
-          test -s motion-engine/output/masawi-tech-social/voiceover.mp3
-
-      - name: Render 18-second vertical social video
+          cp motion-engine-ad/index.html motion-engine/output/masawi-tech-60s/index.html
+          cp motion-engine-ad/scene.js motion-engine/output/masawi-tech-60s/scene.js
+          cp -a motion-engine/assets/sounds motion-engine/output/masawi-tech-60s/assets/
+          test -s motion-engine/output/masawi-tech-60s/engine/runtime.js
+          test -s motion-engine/output/masawi-tech-60s/voiceover.mp3
+      - name: Render 60-second vertical social video
         working-directory: motion-engine
-        run: node bin/motion-engine.mjs render output/masawi-tech-social/index.html --out output/masawi-tech-social/film.mp4
-
-      - name: Verify MP4, portrait dimensions and full decode
+        run: node bin/motion-engine.mjs render output/masawi-tech-60s/index.html --out output/masawi-tech-60s/film.mp4
+      - name: Verify duration, portrait streams and full decode
         working-directory: motion-engine
         run: |
           set -euo pipefail
-          VIDEO="output/masawi-tech-social/film.mp4"
+          VIDEO="output/masawi-tech-60s/film.mp4"
           test -s "$VIDEO"
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,codec_type,width,height -of json "$VIDEO" | tee output/masawi-tech-social/ffprobe.json
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,codec_type,width,height -of json "$VIDEO" | tee output/masawi-tech-60s/ffprobe.json
           python - <<'PY'
           import json
-          p=json.load(open("output/masawi-tech-social/ffprobe.json", encoding="utf-8"))
-          streams=p["streams"]
-          v=next(s for s in streams if s.get("codec_type")=="video")
-          a=next((s for s in streams if s.get("codec_type")=="audio"),None)
-          assert v.get("codec_name")=="h264", v
-          assert (v.get("width"),v.get("height"))==(720,1280), v
-          assert a and a.get("codec_name")=="aac", streams
-          assert 17.8 <= float(p["format"]["duration"]) <= 18.2, p["format"]
-          print("PASS: 18-second portrait H.264/AAC social reel verified.")
-          print("Duration:",p["format"]["duration"],"seconds")
-          print("Size:",p["format"]["size"],"bytes")
+          p=json.load(open("output/masawi-tech-60s/ffprobe.json", encoding="utf-8"))
+          ss=p["streams"]; v=next(s for s in ss if s.get("codec_type")=="video")
+          a=next((s for s in ss if s.get("codec_type")=="audio"),None)
+          d=float(p["format"]["duration"])
+          assert v.get("codec_name")=="h264" and (v.get("width"),v.get("height"))==(720,1280), v
+          assert a and a.get("codec_name")=="aac", ss
+          assert 45 <= d <= 90, p["format"]
+          print("PASS: 45–90 second portrait H.264/AAC reel verified.")
+          print("Duration:",p["format"]["duration"],"seconds; size:",p["format"]["size"],"bytes")
           PY
           ffmpeg -v error -xerror -i "$VIDEO" -f null -
           echo "PASS: full video/audio decode completed without errors."
-
-      - name: Upload social reel and QA files
+      - name: Upload ready-to-publish video and QA files
         uses: actions/upload-artifact@v4
         with:
-          name: almasawi-tech-social-reel
+          name: almasawi-tech-60s-story-reel
           path: |
-            motion-engine/output/masawi-tech-social/film.mp4
-            motion-engine/output/masawi-tech-social/film-qa.json
-            motion-engine/output/masawi-tech-social/film-poster.png
-            motion-engine/output/masawi-tech-social/film-contact.jpg
-            motion-engine/output/masawi-tech-social/ffprobe.json
-            motion-engine/output/masawi-tech-social/voiceover.mp3
+            motion-engine/output/masawi-tech-60s/film.mp4
+            motion-engine/output/masawi-tech-60s/film-qa.json
+            motion-engine/output/masawi-tech-60s/film-poster.png
+            motion-engine/output/masawi-tech-60s/film-contact.jpg
+            motion-engine/output/masawi-tech-60s/ffprobe.json
+            motion-engine/output/masawi-tech-60s/voiceover.mp3
             motion-engine-ad/voice.txt
           if-no-files-found: error
           retention-days: 3
