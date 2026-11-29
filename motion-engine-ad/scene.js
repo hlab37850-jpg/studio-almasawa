@@ -1,123 +1,25 @@
-/* Original 18-second vertical campaign for Almasawi Tech: mobile-first creator journey. */
-const W=720,H=1280,canvas=document.querySelector("#film"),ctx=canvas.getContext("2d");
+/* Original 60s story-driven portrait campaign: turn a daily problem into a useful app. */
+const W=720,H=1280,canvas=document.querySelector("#film"),ctx=canvas.getContext("2d"),{clamp,ease}=HB;
 canvas.width=W;canvas.height=H;
-const {clamp,ease}=HB;
-const C={navy:"#070b18",blue:"#3478f6",cyan:"#5ce1e6",violet:"#a16cff",white:"#f8faff",muted:"#b9c8e8",green:"#7cf0b0"};
+const C={blue:"#3478f6",cyan:"#5ce1e6",violet:"#a16cff",white:"#f8faff",muted:"#b9c8e8",green:"#7cf0b0",orange:"#ffbf69",red:"#ff7188"};
 const font='"Noto Sans Arabic","Noto Naskh Arabic",sans-serif';
-function rr(x,y,w,h,r=26){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
-function txt(s,x,y,size,color=C.white,weight=800,max=650){
- ctx.save();ctx.direction="rtl";ctx.textAlign="center";ctx.textBaseline="middle";
- ctx.font=weight+" "+size+"px "+font;ctx.fillStyle=color;ctx.shadowColor="rgba(52,120,246,.28)";
- ctx.shadowBlur=14;ctx.fillText(s,x,y,max);ctx.restore();
+function box(x,y,w,h,fill="rgba(255,255,255,.07)",stroke="rgba(150,180,240,.22)",r=22){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=stroke;ctx.stroke();}
+function text(s,x,y,size,color=C.white,weight=800){ctx.save();ctx.direction="rtl";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font=weight+" "+size+"px "+font;ctx.fillStyle=color;ctx.shadowColor="rgba(52,120,246,.24)";ctx.shadowBlur=12;ctx.fillText(s,x,y,660);ctx.restore();}
+function bg(t){const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#101d3a");g.addColorStop(.55,"#070b18");g.addColorStop(1,"#1b1032");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);for(const [x,y,r,c] of [[120+Math.sin(t*.7)*60,260,350,"rgba(52,120,246,.2)"],[610,960+Math.cos(t*.5)*60,380,"rgba(161,108,255,.17)"]]){const q=ctx.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c);q.addColorStop(1,"transparent");ctx.fillStyle=q;ctx.fillRect(x-r,y-r,r*2,r*2);}}
+function p(t,s,d=.5){return ease.outBack(clamp((t-s)/d));}
+function tag(s){box(235,105,250,48,"rgba(255,255,255,.05)");text(s,360,129,19,C.cyan,700);}
+function store(t){box(85,390,550,470,"rgba(8,17,39,.8)","rgba(92,225,230,.32)",30);box(130,450,460,115,"rgba(52,120,246,.13)");text("متجر صغير",360,505,32);for(let i=0;i<3;i++){let x=160+i*145,y=630+Math.sin(t*2+i)*7;box(x-48,y-48,96,112,"rgba(255,255,255,.06)");box(x-27,y-22,54,38,[C.orange,C.cyan,C.violet][i],"transparent",8);box(x-28,y+28,56,7,"rgba(255,255,255,.22)","transparent",4);}text("مبيعات • مخزون • حسابات",360,805,25,C.muted,700);}
+function flow(t){const a=[{x:130,y:570,c:C.cyan,s:"فكرة"},{x:360,y:430,c:C.blue,s:"تصميم"},{x:590,y:570,c:C.violet,s:"تطبيق"}];ctx.strokeStyle="rgba(150,180,240,.4)";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(130,570);ctx.lineTo(360,430);ctx.lineTo(590,570);ctx.stroke();a.forEach((n,i)=>{let q=p(t,16.5+i*.6);ctx.save();ctx.globalAlpha=q;ctx.translate(n.x,n.y);box(-62,-62,124,124,"rgba(255,255,255,.07)",n.c,26);text(["✦","◇","▣"][i],0,-7,42,n.c);text(n.s,0,38,20);ctx.restore();});}
+function code(){box(60,400,600,465,"rgba(4,11,25,.92)","rgba(92,225,230,.32)",28);box(95,430,132,42,"rgba(124,240,176,.12)","rgba(124,240,176,.35)",18);text("APP.JS",161,451,17,C.green,700);["const sales = [];","function addSale(item) {","  inventory.update(item);","  report.refresh();","  return true;","}"].forEach((s,i)=>{ctx.save();ctx.direction="ltr";ctx.textAlign="left";ctx.font="600 22px monospace";ctx.fillStyle=[C.cyan,C.violet,C.white,C.green,C.orange,C.cyan][i];ctx.fillText(s,110,550+i*48);ctx.restore();});}
+function phone(t){ctx.save();ctx.translate(360,700);ctx.rotate(Math.sin(t)*.012);box(-145,-260,290,520,"#e9efff","transparent",42);box(-134,-249,268,498,"#101a32","transparent",34);box(-42,-237,84,13,"#293b5e","transparent",7);text("لوحة المتجر",0,-190,25);[["المبيعات","12,450",C.cyan],["المخزون","248",C.violet],["الأرباح","+18%",C.green]].forEach((a,i)=>{let y=-115+i*105;box(-108,y,216,82,"rgba(255,255,255,.07)","rgba(255,255,255,.14)",17);text(a[0],40,y+5,17,C.muted,600);text(a[1],-42,y+5,25,a[2],900);});ctx.restore();}
+function render(t){bg(t);
+if(t<8){let q=p(t,0,.8);ctx.save();ctx.globalAlpha=clamp(t/.2);ctx.translate(0,(1-q)*65);text("تخيل أن مشكلة يومية…",360,285,38,C.muted,700);text("تصبح تطبيقاً يستخدمه الجميع",360,380,46);store(t);text("كل مشروع مفيد يبدأ من احتياج",360,1000,27,C.cyan,700);ctx.restore();}
+if(t>=8&&t<16){ctx.globalAlpha=p(t,8);tag("01 — اكتشف المشكلة");text("وقت ضائع وأخطاء متكررة",360,300,42);["تسجيل يدوي","مخزون غير واضح","تقارير متأخرة"].forEach((s,i)=>{let y=480+i*145;box(95,y,530,105);box(535,y+32,36,36,[C.orange,C.red,C.violet][i],"transparent",18);text(s,320,y+52,29);});text("اسأل: ما الشيء الذي يمكن تحسينه؟",360,1010,26,C.muted,700);}
+if(t>=16&&t<25){ctx.globalAlpha=p(t,16);tag("02 — خطط بذكاء");text("اجعل الذكاء الاصطناعي مساعدك",360,300,39);box(65,410,590,400,"rgba(7,16,37,.82)","rgba(92,225,230,.34)",28);text("من وصف المشكلة إلى خطة عمل",360,475,29,C.cyan,700);flow(t);text("ابحث • رتّب • اختر الحل الأبسط",360,940,27,C.muted,700);}
+if(t>=25&&t<35){ctx.globalAlpha=p(t,25);tag("03 — ابنِ الحل");text("حوّل الخطة إلى كود",360,300,48);code();text("تعلم الأساسيات وابدأ بالتطبيق",360,970,27,C.cyan,700);}
+if(t>=35&&t<45){ctx.globalAlpha=p(t,35);tag("04 — صمّم تجربة سهلة");text("واجهة واضحة… استخدام أسهل",360,300,42);phone(t);text("بساطة التصميم تصنع الفرق",360,1080,27,C.muted,700);}
+if(t>=45&&t<53){ctx.globalAlpha=p(t,45);tag("05 — اختبر وطوّر");text("لا تطلق قبل أن تختبر",360,300,48);["اختبر كل زر","راجع النتائج","أصلح الأخطاء","استمع للمستخدم"].forEach((s,i)=>{let y=455+i*125;box(95,y,530,86,"rgba(255,255,255,.055)","rgba(124,240,176,.26)",20);text("✓",545,y+43,31,C.green);text(s,330,y+43,26);});}
+if(t>=53){let q=ease.inOutCubic(clamp((t-53)/.65));ctx.save();ctx.globalAlpha=q;ctx.translate(0,(1-q)*38);text("ابدأ بمشروع صغير اليوم",360,280,39,C.muted,700);text("المساوى تك",360,430,78);const g=ctx.createLinearGradient(90,0,630,0);g.addColorStop(0,C.cyan);g.addColorStop(.5,C.blue);g.addColorStop(1,C.violet);box(95,560,530,112,g,"transparent",30);text("تابعنا الآن",360,616,42);text("أدوات الذكاء الاصطناعي • البرمجة • التطبيقات",360,790,22,C.white,700);text("فكرتك القادمة قد تغيّر الكثير",360,875,28,C.cyan,700);ctx.restore();}
 }
-function panel(x,y,w,h,fill="rgba(255,255,255,.07)",stroke="rgba(150,180,240,.22)",r=24){
- rr(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=stroke;ctx.stroke();
-}
-function glow(x,y,r,color,a){
- const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color.replace(")",","+a+")").replace("rgb","rgba"));g.addColorStop(1,"rgba(7,11,24,0)");
- ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
-}
-function bg(t){
- const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#101e40");g.addColorStop(.55,C.navy);g.addColorStop(1,"#1c1035");
- ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- glow(115+Math.sin(t*1.2)*60,245,340,"rgb(52,120,246)",.28);
- glow(610,970+Math.cos(t)*50,390,"rgb(161,108,255)",.2);
- ctx.save();ctx.globalAlpha=.075;ctx.strokeStyle="#a9c0f5";ctx.lineWidth=1;
- for(let x=24;x<W;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
- for(let y=24;y<H;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
- ctx.restore();
-}
-function pop(t,s,d=.45){return ease.outBack(clamp((t-s)/d));}
-function pill(x,y,w,label,color=C.blue){
- panel(x,y,w,54,"rgba(255,255,255,.06)","rgba(255,255,255,.16)",27);
- ctx.beginPath();ctx.arc(x+w-28,y+27,7,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
- txt(label,x+w/2-7,y+27,20,C.white,700,w-58);
-}
-function phone(x,y,scale,t){
- ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate(Math.sin(t*1.6)*.018);
- rr(-132,-245,264,490,40);ctx.fillStyle="#eaf1ff";ctx.fill();
- rr(-122,-235,244,470,32);ctx.fillStyle="#101a32";ctx.fill();
- rr(-42,-224,84,14,8);ctx.fillStyle="#263655";ctx.fill();
- rr(-94,-174,188,74,18);ctx.fillStyle="rgba(52,120,246,.28)";ctx.fill();
- txt("استوديو أفكارك",0,-138,18,C.white,700);
- for(let i=0;i<3;i++){
-   panel(-92,-70+i*92,184,70,"rgba(255,255,255,.075)","rgba(255,255,255,.13)",16);
-   rr(-73,-51+i*92,38,32,9);ctx.fillStyle=[C.blue,C.violet,C.cyan][i];ctx.fill();
-   ctx.fillStyle="rgba(230,239,255,.8)";rr(-22,-48+i*92,95,8,4);ctx.fill();
-   ctx.fillStyle="rgba(180,198,232,.45)";rr(-22,-29+i*92,68,6,3);ctx.fill();
- }
- ctx.restore();
-}
-function render(t){
- bg(t);
- // 0.0–2.7: bold hook
- if(t<2.7){
-  const p=pop(t,0,.65);ctx.save();ctx.globalAlpha=clamp(t/.15);ctx.translate(0,(1-p)*70);
-  txt("لا تنتظر جهازًا أقوى",360,330,38,C.muted,700);
-  txt("ابدأ من هاتفك!",360,430,68,C.white,900);
-  const gr=ctx.createLinearGradient(120,0,600,0);gr.addColorStop(0,C.cyan);gr.addColorStop(.5,C.blue);gr.addColorStop(1,C.violet);
-  rr(120,510,480,9,5);ctx.fillStyle=gr;ctx.fill();
-  phone(360,850,.72,t);
-  pill(205,1120,310,"رحلتك التقنية تبدأ الآن",C.cyan);
-  ctx.restore();
- }
- // 2.7–5.7: AI ideation
- if(t>=2.7&&t<5.7){
-  const p=pop(t,2.7,.4);ctx.save();ctx.globalAlpha=p;ctx.translate(0,(1-p)*55);
-  txt("الفكرة تبدأ بسؤال",360,230,49,C.white,900);
-  panel(70,350,580,330,"rgba(8,17,39,.76)","rgba(92,225,230,.35)",30);
-  txt("اكتب فكرتك…",360,425,29,C.muted,600);
-  panel(115,485,490,100,"rgba(52,120,246,.18)","rgba(92,225,230,.55)",20);
-  txt("والذكاء الاصطناعي يساعدك",360,535,25,C.white,700);
-  for(let i=0;i<3;i++){const a=t*2+i*2.1;ctx.save();ctx.translate(210+i*150,820+Math.sin(a)*22);ctx.rotate(a*.12);panel(-48,-48,96,96,"rgba(255,255,255,.08)","rgba(161,108,255,.5)",24);txt(["✦","✧","⌘"][i],0,0,45,[C.cyan,C.violet,C.blue][i],900);ctx.restore();}
-  txt("خطط • صمّم • أنجز",360,1010,31,C.muted,700);ctx.restore();
- }
- // 5.7–9.1: code
- if(t>=5.7&&t<9.1){
-  const p=pop(t,5.7,.4);ctx.save();ctx.globalAlpha=p;ctx.translate(0,(1-p)*50);
-  txt("تعلّم البرمجة",360,225,53,C.white,900);
-  txt("كل تطبيق عظيم بدأ بسطر",360,300,25,C.muted,600);
-  panel(65,400,590,430,"rgba(5,12,27,.9)","rgba(92,225,230,.3)",28);
-  pill(100,425,145,"CODE LAB",C.green);
-  const lines=["const dream = true;","function buildApp() {","  learn();","  create();","  return future;","}"];
-  lines.forEach((s,i)=>{ctx.save();ctx.direction="ltr";ctx.textAlign="left";ctx.font="600 22px monospace";ctx.fillStyle=[C.cyan,C.violet,C.white,C.green,C.white,C.cyan][i];ctx.fillText(s,112,535+i*48);ctx.restore();});
-  txt("تعلّم خطوة… وطبّق خطوة",360,960,28,C.muted,700);ctx.restore();
- }
- // 9.1–13.0: build a real app concept
- if(t>=9.1&&t<13){
-  const p=pop(t,9.1,.45);ctx.save();ctx.globalAlpha=p;ctx.translate(0,(1-p)*50);
-  txt("حوّل مهارتك إلى تطبيق",360,225,43,C.white,900);
-  txt("من شاشة هاتفك إلى مشروعك",360,295,24,C.muted,600);
-  phone(360,720,.83,t);
-  pill(180,1090,360,"صمّم • اختبر • أطلق",C.violet);
-  ctx.restore();
- }
- // 13–15.2: launch beat
- if(t>=13&&t<15.2){
-  const p=pop(t,13,.38);ctx.save();ctx.globalAlpha=p;
-  txt("فكرتك تستحق أن تُرى",360,370,46,C.white,900);
-  for(let i=0;i<5;i++){const x=360+(i-2)*100;const q=clamp((t-13)*1.5-i*.12);ctx.save();ctx.globalAlpha=q;ctx.translate(x,650);ctx.rotate((i-2)*.12);panel(-35,-48,70,96,"rgba(52,120,246,.22)","rgba(92,225,230,.5)",16);txt("✓",0,0,36,C.green,900);ctx.restore();}
-  txt("انشر عملك… وواصل التطوير",360,850,29,C.muted,700);ctx.restore();
- }
- // 15.2–18: brand CTA
- if(t>=15.2){
-  const p=ease.inOutCubic(clamp((t-15.2)/.55));ctx.save();ctx.globalAlpha=p;ctx.translate(0,(1-p)*35);
-  txt("اكتشف • تعلّم • طوّر",360,270,29,C.muted,600);
-  txt("المساوى تك",360,420,76,C.white,900);
-  const gr=ctx.createLinearGradient(100,0,620,0);gr.addColorStop(0,C.cyan);gr.addColorStop(.5,C.blue);gr.addColorStop(1,C.violet);
-  rr(105,545,510,112,32);ctx.fillStyle=gr;ctx.fill();txt("تابعنا الآن",360,601,40,C.white,900);
-  txt("التقنية بين يديك",360,770,34,C.white,700);
-  txt("وابدأ بصناعة مستقبلك",360,830,26,C.muted,600);
-  ctx.restore();
- }
-}
-HB.boot(render,18,{fps:30,hazir:document.fonts.load("800 48px "+font)});
-window.MOTION_META={duration:18,fps:30,audio:[
- {file:"./voiceover.mp3",at:0,gain:0},
- {file:"./assets/sounds/reveal.wav",at:0,gain:-17},
- {file:"./assets/sounds/swipe.wav",at:2.7,gain:-18},
- {file:"./assets/sounds/pop.wav",at:5.7,gain:-18},
- {file:"./assets/sounds/swipe.wav",at:9.1,gain:-18},
- {file:"./assets/sounds/reveal.wav",at:13,gain:-18},
- {file:"./assets/sounds/pop.wav",at:15.2,gain:-19}
-]};
+HB.boot(render,60,{fps:30,hazir:document.fonts.load("800 48px "+font)});
+window.MOTION_META={duration:60,fps:30,audio:[{file:"./voiceover.mp3",at:0,gain:0},{file:"./assets/sounds/reveal.wav",at:0,gain:-18},{file:"./assets/sounds/swipe.wav",at:8,gain:-20},{file:"./assets/sounds/pop.wav",at:16,gain:-19},{file:"./assets/sounds/swipe.wav",at:25,gain:-20},{file:"./assets/sounds/pop.wav",at:35,gain:-19},{file:"./assets/sounds/reveal.wav",at:45,gain:-20},{file:"./assets/sounds/pop.wav",at:53,gain:-18}]};
