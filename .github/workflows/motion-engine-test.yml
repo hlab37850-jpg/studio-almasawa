@@ -1,4 +1,4 @@
-name: Motion Engine Trial (Free Demo)
+name: Motion Engine Trial — Almasawi Tech Ad
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - experiment/motion-engine-github
     paths:
       - .github/workflows/motion-engine-test.yml
+      - motion-engine-ad/**
   workflow_dispatch:
 
 permissions:
@@ -16,11 +17,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  render-demo:
+  render-ad:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
-      - name: Checkout this workflow
+      - name: Checkout this workflow and Arabic ad source
         uses: actions/checkout@v4
 
       - name: Checkout upstream Motion Engine
@@ -37,14 +38,19 @@ jobs:
           cache: npm
           cache-dependency-path: motion-engine/package-lock.json
 
-      - name: Install FFmpeg
+      - name: Install FFmpeg and Arabic fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg fonts-noto-core
+          fc-cache -f
           ffmpeg -version | head -n 1
           ffprobe -version | head -n 1
+          fc-match "Noto Sans Arabic" | head -n 1
 
-      - name: Install Node dependencies
+      - name: Install Edge TTS (free voice, no API key)
+        run: python -m pip install --disable-pip-version-check edge-tts
+
+      - name: Install Motion Engine dependencies
         working-directory: motion-engine
         run: npm ci
 
@@ -62,40 +68,63 @@ jobs:
         working-directory: motion-engine
         run: node bin/motion-engine.mjs doctor
 
-      - name: Render portrait demo (no paid AI services)
+      - name: Create portrait ad project
         working-directory: motion-engine
-        run: node bin/motion-engine.mjs demo --format portrait --out output/portrait
+        run: node bin/motion-engine.mjs demo --preset product --format portrait --out output/masawi-tech-ad --no-render
 
-      - name: Verify exported MP4
+      - name: Generate Arabic narration
+        run: |
+          edge-tts --voice ar-SA-HamedNeural --rate=+2% --text "$(cat motion-engine-ad/voice.txt)" --write-media motion-engine/output/masawi-tech-ad/voiceover.mp3
+          test -s motion-engine/output/masawi-tech-ad/voiceover.mp3
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 motion-engine/output/masawi-tech-ad/voiceover.mp3
+
+      - name: Apply Arabic ad design and local sound effects
+        run: |
+          cp motion-engine-ad/index.html motion-engine/output/masawi-tech-ad/index.html
+          cp motion-engine-ad/scene.js motion-engine/output/masawi-tech-ad/scene.js
+          cp -a motion-engine/assets/sounds motion-engine/output/masawi-tech-ad/assets/
+          test -s motion-engine/output/masawi-tech-ad/engine/runtime.js
+          test -s motion-engine/output/masawi-tech-ad/voiceover.mp3
+
+      - name: Render Almasawi Tech portrait ad
+        working-directory: motion-engine
+        run: node bin/motion-engine.mjs render output/masawi-tech-ad/index.html --out output/masawi-tech-ad/film.mp4
+
+      - name: Verify exported MP4 and full decode
         working-directory: motion-engine
         run: |
           set -euo pipefail
-          VIDEO="output/portrait/film.mp4"
+          VIDEO="output/masawi-tech-ad/film.mp4"
           test -s "$VIDEO"
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,codec_type,width,height -of json "$VIDEO" | tee output/portrait/ffprobe.json
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,codec_type,width,height -of json "$VIDEO" | tee output/masawi-tech-ad/ffprobe.json
           python - <<'PY'
           import json
-          p=json.load(open("output/portrait/ffprobe.json", encoding="utf-8"))
+          p=json.load(open("output/masawi-tech-ad/ffprobe.json", encoding="utf-8"))
           streams=p["streams"]
           video=next(s for s in streams if s.get("codec_type")=="video")
+          audio=next((s for s in streams if s.get("codec_type")=="audio"),None)
           assert video.get("codec_name")=="h264", video
-          assert (video.get("width"), video.get("height"))==(720,1280), video
-          assert any(s.get("codec_type")=="audio" and s.get("codec_name")=="aac" for s in streams), streams
-          assert float(p["format"]["duration"]) >= 5, p["format"]
-          print("PASS: verified portrait H.264/AAC MP4.")
-          print("Duration:", p["format"]["duration"], "seconds")
-          print("Size:", p["format"]["size"], "bytes")
+          assert (video.get("width"),video.get("height"))==(720,1280), video
+          assert audio and audio.get("codec_name")=="aac", streams
+          assert 11.8 <= float(p["format"]["duration"]) <= 12.2, p["format"]
+          print("PASS: 12-second portrait H.264/AAC ad verified.")
+          print("Duration:",p["format"]["duration"],"seconds")
+          print("Size:",p["format"]["size"],"bytes")
           PY
+          ffmpeg -v error -xerror -i "$VIDEO" -f null -
+          echo "PASS: full video/audio decode completed without errors."
 
-      - name: Upload rendered video and QA evidence
+      - name: Upload ad video and QA evidence
         uses: actions/upload-artifact@v4
         with:
-          name: motion-engine-portrait-demo
+          name: almasawi-tech-arabic-ad
           path: |
-            motion-engine/output/portrait/film.mp4
-            motion-engine/output/portrait/film-qa.json
-            motion-engine/output/portrait/film-poster.png
-            motion-engine/output/portrait/film-contact.jpg
-            motion-engine/output/portrait/ffprobe.json
+            motion-engine/output/masawi-tech-ad/film.mp4
+            motion-engine/output/masawi-tech-ad/film-qa.json
+            motion-engine/output/masawi-tech-ad/film-poster.png
+            motion-engine/output/masawi-tech-ad/film-contact.jpg
+            motion-engine/output/masawi-tech-ad/ffprobe.json
+            motion-engine/output/masawi-tech-ad/voiceover.mp3
+            motion-engine-ad/voice.txt
           if-no-files-found: error
           retention-days: 3
