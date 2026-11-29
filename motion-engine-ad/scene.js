@@ -15,7 +15,7 @@ function txt(s,x,y,size,color=white,weight=700,max=650){
  ctx.fillText(s,x,y,max);ctx.restore();
 }
 function glow(x,y,r,color,alpha=.22){
- const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color.replace(")",","+alpha+")").replace("rgb","rgba"));g.addColorStop(1,"rgba(8,13,27,0)");
+ const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color.slice(0,-1)+","+alpha+")");g.addColorStop(1,"rgba(8,13,27,0)");
  ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
 }
 function bg(t){
